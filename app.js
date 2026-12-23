@@ -160,6 +160,15 @@ function photo({ src, width, height }, name, layout) {
 }
 
 function art(image, name = 'Foto menu', cls = '', layout = 'card') {
+  // D1: kartu Jelajah pada layar kecil memakai WebP lokal selebar 480 piksel.
+  // Elemen picture tetap menjadi pembungkus foto untuk CSS dan skeleton.
+  if (page === 'explore' && layout === 'card') {
+    const small = image.src.replace('.webp', '-480.webp');
+    return `<picture class="food-art ${cls}">
+      <source media="(max-width: 480px)" srcset="${small}">
+      ${photo(image, name, layout)}
+    </picture>`;
+  }
   return `<div class="food-art ${cls}">${photo(image, name, layout)}</div>`;
 }
 
