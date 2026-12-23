@@ -148,25 +148,25 @@ const photoSizes = {
   hero: '(max-width: 900px) calc(100vw - 98px), 360px'
 };
 
-function photo({ src, width, height }, name, layout) {
+function photo({ src, width, height }, name, layout, isLcp = false) {
   const small = src.replace('.webp', '-480.webp');
   const hero = layout === 'hero';
   // Banner disembunyikan di ponsel. Hindari mengunduhnya saat tidak terlihat.
-  const priority = layout === 'detail' || (hero && matchMedia('(min-width: 561px)').matches);
+  const priority = isLcp || layout === 'detail' || (hero && matchMedia('(min-width: 561px)').matches);
   return `<img src="${src}" srcset="${small} 480w, ${src} ${width}w"
     sizes="${photoSizes[layout]}" width="${width}" height="${height}"
     alt="${esc(name)}" decoding="async"
     ${priority ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'}>`;
 }
 
-function art(image, name = 'Foto menu', cls = '', layout = 'card') {
+function art(image, name = 'Foto menu', cls = '', layout = 'card', isLcp = false) {
   // D1: kartu Jelajah pada layar kecil memakai WebP lokal selebar 480 piksel.
   // Elemen picture tetap menjadi pembungkus foto untuk CSS dan skeleton.
   if (page === 'explore' && layout === 'card') {
     const small = image.src.replace('.webp', '-480.webp');
     return `<picture class="food-art ${cls}">
       <source media="(max-width: 480px)" srcset="${small}">
-      ${photo(image, name, layout)}
+      ${photo(image, name, layout, isLcp)}
     </picture>`;
   }
   return `<div class="food-art ${cls}">${photo(image, name, layout)}</div>`;
@@ -222,12 +222,14 @@ function shell(content, title = '') {
   `;
 }
 
-function card(m) {
+function card(m, index) {
+  // D4: hanya foto kartu menu pertama pada Jelajah yang diprioritaskan.
+  const isLcp = page === 'explore' && index === 0;
   const inCart = cart[m.id] || 0;
   return `
     <article class="card menu-card">
       <button type="button" class="card-link" data-product="${m.id}">
-        ${art(m.image, m.name, m.class)}
+        ${art(m.image, m.name, m.class, 'card', isLcp)}
         <div class="card-pad">
           <div class="row between">
             <span class="rating">★ ${m.rating}</span>
