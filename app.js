@@ -789,10 +789,50 @@ function showLoading(screen, duration) {
   }, duration);
 }
 
-function setPage(p) {
+// URL dapat dibuka langsung, termasuk saat Lighthouse memuat ulang halaman.
+const routes = {
+  explore: 'jelajah', cart: 'keranjang', orders: 'pesanan', profile: 'profil',
+  notifications: 'notifikasi', help: 'bantuan', login: 'masuk',
+  product: 'menu', shop: 'kios', checkout: 'checkout', success: 'berhasil'
+};
+
+function setPage(p, replace = false) {
   page = p;
+  const url = new URL(window.location.href);
+  const params = url.searchParams;
+  params.delete('page');
+  params.delete('item');
+  params.delete('kios');
+  if (p !== 'home') params.set('page', routes[p]);
+  if (p === 'product') params.set('item', selected.id);
+  if (p === 'shop') params.set('kios', currentShop);
+  if (url.href !== window.location.href) {
+    if (replace) window.history.replaceState(null, '', url);
+    else window.history.pushState(null, '', url);
+  }
   render();
 }
+
+// Baca URL saat pertama dibuka dan saat tombol Kembali/Maju digunakan.
+function restorePage() {
+  const params = new URLSearchParams(window.location.search);
+  let target = Object.keys(routes).find(key => routes[key] === params.get('page')) || 'home';
+  if (target === 'product') {
+    const item = menu.find(m => String(m.id) === params.get('item'));
+    if (item) selected = item;
+    else target = 'explore';
+  }
+  if (target === 'shop') {
+    const shop = shops.find(s => s.name === params.get('kios'));
+    if (shop) currentShop = shop.name;
+    else target = 'explore';
+  }
+  if (target === 'checkout' && !countCart()) target = 'cart';
+  if (target === 'success' && !lastOrder) target = 'orders';
+  setPage(target, true);
+}
+
+window.addEventListener('popstate', restorePage);
 
 function showToast(msg) {
   document.querySelector('.toast')?.remove();
@@ -1020,4 +1060,4 @@ app.addEventListener('submit', e => {
 });
 
 showLoading(splash, 3000);
-render();
+restorePage();
